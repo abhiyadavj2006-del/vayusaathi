@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>VayuSaathi Smog Response Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f4f1e8;
+        --paper: #fffdf5;
+        --ink: #22252a;
+        --muted: #5c6068;
+        --line: #c9c2ae;
+        --accent: #b3541e;
+        --accent2: #1e5aa8;
+        --warn-bg: #fff3a6;
+        --warn-line: #d8b400;
+        --good: #2e9e4f;
+        --sat: #8bc34a;
+        --mod: #e8c832;
+        --poor: #ef7d1a;
+        --vpoor: #d92b2b;
+        --severe: #7e0023;
+        --chip-bg: #ece7d8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1d20;
+          --paper: #26272b;
+          --ink: #ece9e0;
+          --muted: #a9abb2;
+          --line: #4a4b50;
+          --accent: #e08a4c;
+          --accent2: #7db3f0;
+          --warn-bg: #4a3f10;
+          --warn-line: #a8891a;
+          --chip-bg: #33343a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", Verdana, Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 1020px; margin: 0 auto; padding: 12px 14px 40px; }
+      h1, h2, h3 { font-family: "Patrick Hand", "Segoe UI", cursive; font-weight: 400; margin: 0; }
+      h1 { font-size: 30px; }
+      h2 { font-size: 22px; margin-bottom: 6px; }
+      h3 { font-size: 18px; }
+      .hand { font-family: "Kalam", "Patrick Hand", cursive; }
+
+      header.top { border-bottom: 3px double var(--line); padding-bottom: 8px; margin-bottom: 10px; }
+      header.top .sub { color: var(--muted); font-size: 14px; }
+      .demo-badge {
+        display: inline-block; background: var(--vpoor); color: #fff; font-weight: 700;
+        padding: 2px 10px; border-radius: 3px; font-size: 13px; letter-spacing: .5px;
+        transform: rotate(-1.5deg); vertical-align: middle; margin-left: 8px;
+      }
+      .honesty {
+        background: var(--warn-bg); border: 2px dashed var(--warn-line);
+        padding: 9px 12px; border-radius: 4px; margin: 10px 0 14px; font-size: 14px;
+      }
+      .honesty b { text-transform: uppercase; }
+
+      nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+      nav.tabs button {
+        font-family: inherit; font-size: 15px; cursor: pointer;
+        background: var(--chip-bg); color: var(--ink);
+        border: 1.5px solid var(--line); border-radius: 4px; padding: 8px 14px; min-height: 40px;
+      }
+      nav.tabs button.active { background: var(--accent2); color: #fff; border-color: var(--accent2); font-weight: 700; }
+
+      section.view { display: none; }
+      section.view.active { display: block; }
+      .card {
+        background: var(--paper); border: 1.5px solid var(--line); border-radius: 5px;
+        padding: 12px 14px; margin-bottom: 14px;
+      }
+      .small { font-size: 13px; color: var(--muted); }
+      .demotag { font-size: 11px; font-weight: 700; color: var(--vpoor); letter-spacing: .4px; }
+
+      /* zone buttons */
+      .zones { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+      .zones button {
+        font-family: inherit; font-size: 14px; cursor: pointer; min-height: 38px;
+        background: var(--paper); color: var(--ink); border: 1.5px solid var(--line);
+        border-radius: 20px; padding: 6px 13px;
+      }
+      .zones button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+      .fc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+      .fc-box { border: 1.5px solid var(--line); border-radius: 5px; padding: 10px; text-align: center; background: var(--paper); }
+      .fc-box .aqi { font-size: 34px; font-weight: 700; line-height: 1.1; }
+      .fc-box .when { font-size: 13px; color: var(--muted); }
+      .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 700; margin-top: 4px; }
+      .cat-pill.dark-text { color: #222; }
+
+      table { border-collapse: collapse; width: 100%; font-size: 14px; }
+      th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+      th { background: var(--chip-bg); }
+      .tbl-scroll { overflow-x: auto; }
+
+      .grap-banner { border: 2px solid var(--ink); border-radius: 5px; padding: 10px 14px; margin: 10px 0; font-size: 16px; }
+      .grap-banner .stage { font-size: 22px; font-weight: 700; }
+
+      /* SOP checklist */
+      .sop-item { display: flex; gap: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 9px 11px; margin-bottom: 8px; background: var(--paper); align-items: flex-start; }
+      .sop-item label { display: flex; gap: 10px; cursor: pointer; flex: 1; min-height: 36px; align-items: flex-start; }
+      .sop-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+      .sop-item.done { opacity: .55; }
+      .sop-item.done .task { text-decoration: line-through; }
+      .sop-item .task { font-weight: 700; }
+      .sop-item .meta { font-size: 13px; color: var(--muted); }
+      .progress-outer { height: 16px; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper); }
+      .progress-inner { height: 100%; background: var(--good); width: 0%; transition: width .3s; }
+      #closedLog { font-size: 13.5px; }
+      #closedLog li { margin-bottom: 3px; }
+
+      /* citizen cards */
+      .alert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+      .alert-card { border: 1.5px solid var(--line); border-top: 8px solid var(--mod); border-radius: 5px; background: var(--paper); padding: 10px 12px; }
+      .alert-card .zname { font-weight: 700; font-size: 16px; }
+      .alert-card .zaqi { font-size: 26px; font-weight: 700; }
+
+      .phone {
+        max-width: 340px; border: 2px solid var(--ink); border-radius: 18px; padding: 12px;
+        background: var(--paper); margin-top: 8px;
+      }
+      .sms-bubble { background: var(--chip-bg); border-radius: 12px; border-bottom-left-radius: 2px; padding: 10px 12px; font-size: 14.5px; white-space: pre-wrap; }
+      .ivr-box { border: 1.5px dashed var(--accent2); border-radius: 5px; padding: 10px 12px; background: var(--paper); font-size: 14.5px; white-space: pre-wrap; }
+
+      .inputs-list { list-style: none; padding: 0; margin: 0; }
+      .inputs-list li { border: 1px solid var(--line); border-radius: 5px; padding: 9px 12px; margin-bottom: 8px; background: var(--paper); }
+      .inputs-list .iname { font-weight: 700; }
+      .status-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); margin-left: 6px; }
+
+      footer { margin-top: 22px; border-top: 1.5px solid var(--line); padding-top: 8px; font-size: 13px; color: var(--muted); }
+      .legend { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+      .legend span { font-size: 12px; color: #fff; padding: 2px 8px; border-radius: 3px; font-weight: 700; }
+      .legend span.dark-text { color: #222; }
+
+      @media (max-width: 560px) {
+        .fc-grid { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+        .fc-box .aqi { font-size: 26px; }
+        h1 { font-size: 25px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>🌬️ VayuSaathi <span class="hand" style="font-size:20px;">वायु साथी</span><span class="demo-badge">DEMO</span></h1>
+        <div class="sub">Smog Response Dashboard — Pilot area: <b>Gurugram, Delhi NCR</b> (8 zones) · Ward-level AQI forecast 24–72 hours ahead + daily action plan for civic bodies</div>
+      </header>
+
+      <div class="honesty">
+        ⚠️ <b>Honesty note:</b> Every AQI / forecast number on this page is <b>DEMO / SAMPLE data</b>, typed in by hand for this student prototype. There is <b>no live data source</b> connected — these are NOT real measurements. The CPCB categories and GRAP stages used to classify the numbers are the real, official ones.
+        <br /><span class="hand">नोट: यहाँ दिखाए गए सभी आँकड़े डेमो हैं, असली माप नहीं।</span>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="active" data-view="forecast" role="tab">📈 Forecast (पूर्वानुमान)</button>
+        <button data-view="action" role="tab">🚛 Civic Action Plan</button>
+        <button data-view="citizen" role="tab">📢 Citizen Alerts</button>
+        <button data-view="inputs" role="tab">🛰️ Data Inputs</button>
+      </nav>
+
+      <!-- ============ VIEW 1: FORECAST ============ -->
+      <section class="view active" id="view-forecast">
+        <div class="card">
+          <h2>Zone चुनें / Pick a zone</h2>
+          <div class="zones" id="zoneBtns"></div>
+          <div class="small">Forecast values below are <span class="demotag">DEMO / SAMPLE</span> — for prototype demo only.</div>
+
+          <div class="fc-grid" id="fcGrid"></div>
+
+          <h3>Forecast chart <span class="demotag">(DEMO DATA)</span></h3>
+          <div id="chartBox"></div>
+          <div class="legend" id="catLegend"></div>
+
+          <table>
+            <tr><th style="width:38%">Dominant likely local source</th><td id="zoneSource"></td></tr>
+            <tr><th>Forecast confidence</th><td id="zoneConf"></td></tr>
+            <tr><th>GRAP stage (from 24h forecast)</th><td id="zoneGrap"></td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>CPCB AQI categories (real, official)</h2>
+          <div class="tbl-scroll">
+          <table id="catTable">
+            <tr><th>AQI range</th><th>Category</th><th>Meaning</th></tr>
+          </table>
+          </div>
+          <h2 style="margin-top:14px;">GRAP stages (real, official)</h2>
+          <div class="tbl-scroll">
+          <table>
+            <tr><th>Stage</th><th>When AQI is</th><th>Category</th></tr>
+            <tr><td>Stage I</td><td>201 – 300</td><td>Poor</td></tr>
+            <tr><td>Stage II</td><td>301 – 400</td><td>Very Poor</td></tr>
+            <tr><td>Stage III</td><td>401 – 450</td><td>Severe</td></tr>
+            <tr><td>Stage IV</td><td>Above 450</td><td>Severe+</td></tr>
+            <tr><td>Not invoked</td><td>0 – 200</td><td>Good / Satisfactory / Moderate</td></tr>
+          </table>
+          </div>
+          <p class="small">The dashboard computes the GRAP stage automatically from the forecast AQI using this table, and the Action Plan tab builds the day's SOP from that stage.</p>
+        </div>
+      </section>
+
+      <!-- ============ VIEW 2: ACTION PLAN ============ -->
+      <section class="view" id="view-action">
+        <div class="card">
+          <h2>Daily Action Plan — <span id="apZoneName"></span></h2>
+          <p class="small">Auto-generated from the selected zone's 24h forecast AQI <span class="demotag">(DEMO)</span>. Change the zone in the Forecast tab and this plan updates. Tick a task when the field team closes it — the log below records it (this session only, nothing is saved or sent anywhere).</p>
+          <div class="grap-banner" id="grapBanner"></div>
+          <p><b>Progress:</b> <span id="progText">0 of 0 closed</span></p>
+          <div class="progress-outer"><div class="progress-inner" id="progBar"></div></div>
+          <div style="height:12px"></div>
+          <div id="sopList"></div>
+          <h3 style="margin-top:14px;">✅ Closed log (tick-to-close)</h3>
+          <ul id="closedLog"><li class="small">Nothing closed yet. Tick a task above.</li></ul>
+          <button id="resetPlan" style="font-family:inherit; font-size:14px; min-height:38px; padding:6px 14px; cursor:pointer; background:var(--chip-bg); color:var(--ink); border:1.5px solid var(--line); border-radius:4px;">↺ Reset all ticks</button>
+        </div>
+      </section>
+
+      <!-- ============ VIEW 3: CITIZEN ALERTS ============ -->
+      <section class="view" id="view-citizen">
+        <div class="card">
+          <h2>Ward alert cards — tomorrow (24h forecast) <span class="demotag">DEMO</span></h2>
+          <div class="alert-grid" id="alertGrid"></div>
+        </div>
+
+        <div class="card">
+          <h2>Health advisory by AQI category</h2>
+          <div class="tbl-scroll">
+          <table id="healthTable">
+            <tr><th>Category (AQI)</th><th>Health advisory</th></tr>
+          </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>SMS / IVR alert preview — <span id="smsZoneName"></span></h2>
+          <p class="small">This is how the alert would reach citizens who don't have smartphones. Preview only — nothing is actually sent. Uses the selected zone (Forecast tab) and its 24h forecast <span class="demotag">(DEMO)</span>.</p>
+          <h3>📱 Hindi SMS preview</h3>
+          <div class="phone">
+            <div class="small" style="margin-bottom:6px;">From: VM-VAYU &nbsp;·&nbsp; <span id="smsTime"></span></div>
+            <div class="sms-bubble" id="smsText"></div>
+          </div>
+          <h3 style="margin-top:16px;">☎️ IVR voice call script (Hindi)</h3>
+          <div class="ivr-box" id="ivrText"></div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW 4: DATA INPUTS ============ -->
+      <section class="view" id="view-inputs">
+        <div class="card">
+          <h2>Data inputs the full system will use</h2>
+          <p class="small">In this prototype <b>none of these are connected</b> — the numbers shown are hand-typed sample values. This panel lists what the real VayuSaathi system is designed to take as input.</p>
+          <ul class="inputs-list" id="inputsList"></ul>
+        </div>
+        <div class="card">
+          <h2>How it works (design)</h2>
+          <p>1. Sensor + station data and IITM forecasts feed a ward-level model that predicts AQI 24, 48 and 72 hours ahead for each zone.<br />
+          2. Source signals (traffic speeds, construction permits, fire counts, complaints) point to the <i>likely local source</i> in each zone.<br />
+          3. The forecast AQI is mapped to a CPCB category and a GRAP stage.<br />
+          4. The GRAP stage triggers the standard SOP checklist for civic bodies, and a plain-language Hindi alert goes to citizens by SMS / IVR.</p>
+          <p class="hand" style="font-size:17px;">— prototype banaya gaya hai SustainX / hackathon demo ke liye. Sab data sample hai. 🙏</p>
+        </div>
+      </section>
+
+      <footer>
+        VayuSaathi (वायु साथी) — student prototype · Pilot: Gurugram, Delhi NCR · All AQI numbers on this page are DEMO / SAMPLE data, not real measurements. CPCB AQI categories &amp; GRAP stages are the official ones (CAQM GRAP schedule).
+      </footer>
+    </div>
+
+    <script>
+      // ---------- DEMO / SAMPLE DATA (hand-typed, NOT real measurements) ----------
+      var ZONES = [
+        { name: "Sector 29",    f: [268, 291, 244], source: "Traffic congestion + road dust (leisure valley / NH-48 junction)", conf: "Medium" },
+        { name: "Udyog Vihar",  f: [312, 338, 296], source: "Industrial emissions + diesel generator (DG) sets", conf: "High" },
+        { name: "Sohna Road",   f: [285, 264, 231], source: "Construction dust from ongoing projects", conf: "Medium" },
+        { name: "DLF Phase 3",  f: [342, 371, 355], source: "Construction activity + heavy traffic on NH-48 service lanes", conf: "High" },
+        { name: "Sector 56",    f: [238, 219, 205], source: "Road dust + occasional open waste burning", conf: "Medium" },
+        { name: "Sector 92",    f: [296, 318, 281], source: "Construction dust (new developing sectors, unpaved roads)", conf: "Low" },
+        { name: "MG Road",      f: [327, 305, 288], source: "Traffic + commercial DG sets near malls/offices", conf: "High" },
+        { name: "Palam Vihar",  f: [254, 276, 262], source: "Road dust + biomass burning in nearby villages", conf: "Low" }
+      ];
+
+      var CATS = [
+        { max: 50,  name: "Good",         hi: "अच्छा",        color: "#2e9e4f", dark: false, health: "Air is clean. Sab ke liye surakshit — enjoy outdoor activities." },
+        { max: 100, name: "Satisfactory", hi: "संतोषजनक",     color: "#8bc34a", dark: true,  health: "Generally fine. Bahut sensitive logon ko halki takleef ho sakti hai." },
+        { max: 200, name: "Moderate",     hi: "मध्यम",        color: "#e8c832", dark: true,  health: "Bachche, buzurg aur saans ke mareez lambe samay tak bahar khelne/mehnat se bachein." },
+        { max: 300, name: "Poor",         hi: "खराब",         color: "#ef7d1a", dark: false, health: "Saans lene mein takleef badh sakti hai. Bahar ki mehnat kam karein, mask pehnein." },
+        { max: 400, name: "Very Poor",    hi: "बहुत खराब",    color: "#d92b2b", dark: false, health: "Sab ko saans ki takleef ho sakti hai. Bahar nikalna kam karein, khidkiyan band rakhein, N95 mask pehnein." },
+        { max: 500, name: "Severe",       hi: "गंभीर",        color: "#7e0023", dark: false, health: "Swasth logon par bhi asar. Ghar ke andar rahein, bahar bilkul na niklein bina wajah, N95 mask zaroor pehnein." }
+      ];
+
+      function category(aqi) {
+        for (var i = 0; i < CATS.length; i++) if (aqi <= CATS[i].max) return CATS[i];
+        return CATS[CATS.length - 1];
+      }
+      function grapStage(aqi) {
+        if (aqi > 450) return { n: "Stage IV", label: "Severe+" };
+        if (aqi >= 401) return { n: "Stage III", label: "Severe" };
+        if (aqi >= 301) return { n: "Stage II", label: "Very Poor" };
+        if (aqi >= 201) return { n: "Stage I", label: "Poor" };
+        return { n: "Not invoked", label: "Below Poor" };
+      }
+      function grapLevel(aqi) { // 0..4 for SOP generation
+        if (aqi > 450) return 4; if (aqi >= 401) return 3;
+        if (aqi >= 301) return 2; if (aqi >= 201) return 1; return 0;
+      }
+
+      var selected = 3; // DLF Phase 3 default (worst demo forecast)
+
+      // ---------- tabs ----------
+      var tabBtns = document.querySelectorAll("nav.tabs button");
+      tabBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          tabBtns.forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          document.querySelectorAll("section.view").forEach(function (s) { s.classList.remove("active"); });
+          document.getElementById("view-" + b.getAttribute("data-view")).classList.add("active");
+        });
+      });
+
+      // ---------- zone buttons ----------
+      var zoneBtns = document.getElementById("zoneBtns");
+      ZONES.forEach(function (z, i) {
+        var btn = document.createElement("button");
+        btn.textContent = z.name;
+        if (i === selected) btn.classList.add("active");
+        btn.addEventListener("click", function () {
+          selected = i;
+          zoneBtns.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+          btn.classList.add("active");
+          renderAll();
+        });
+        zoneBtns.appendChild(btn);
+      });
+
+      // ---------- forecast render ----------
+      function renderForecast() {
+        var z = ZONES[selected];
+        var labels = ["24 hours (kal)", "48 hours", "72 hours"];
+        var grid = document.getElementById("fcGrid");
+        grid.innerHTML = "";
+        z.f.forEach(function (v, i) {
+          var c = category(v);
+          var box = document.createElement("div");
+          box.className = "fc-box";
+          box.innerHTML = '<div class="when">' + labels[i] + '</div>' +
+            '<div class="aqi" style="color:' + c.color + '">' + v + '</div>' +
+            '<div class="small">AQI (demo)</div>' +
+            '<span class="cat-pill' + (c.dark ? " dark-text" : "") + '" style="background:' + c.color + '">' + c.name + " · " + c.hi + "</span>";
+          grid.appendChild(box);
+        });
+        drawChart(z);
+        document.getElementById("zoneSource").textContent = z.source;
+        document.getElementById("zoneConf").innerHTML = "<b>" + z.conf + "</b> <span class='small'>(demo estimate — based on how many sensors + history the zone would have)</span>";
+        var g = grapStage(z.f[0]);
+        document.getElementById("zoneGrap").innerHTML = "<b>" + g.n + "</b> (" + g.label + ") — see Action Plan tab";
+      }
+
+      function drawChart(z) {
+        var W = 640, H = 240, padL = 38, padR = 14, padT = 14, padB = 28;
+        var iw = W - padL - padR, ih = H - padT - padB;
+        function X(i) { return padL + (iw / 2) * i; }
+        function Y(v) { return padT + ih - (v / 500) * ih; }
+        var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Forecast chart for ' + z.name + '">';
+        // category bands
+        var bands = [[0,50],[50,100],[100,200],[200,300],[300,400],[400,500]];
+        bands.forEach(function (b, i) {
+          s += '<rect x="' + padL + '" y="' + Y(b[1]) + '" width="' + iw + '" height="' + (Y(b[0]) - Y(b[1])) + '" fill="' + CATS[i].color + '" opacity="0.16"/>';
+        });
+        // y axis labels
+        [0, 100, 200, 300, 400, 500].forEach(function (v) {
+          s += '<text x="' + (padL - 5) + '" y="' + (Y(v) + 4) + '" font-size="11" text-anchor="end" fill="currentColor">' + v + "</text>";
+          s += '<line x1="' + padL + '" y1="' + Y(v) + '" x2="' + (padL + iw) + '" y2="' + Y(v) + '" stroke="currentColor" stroke-opacity="0.15"/>';
+        });
+        // line
+        var pts = z.f.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ");
+        s += '<polyline points="' + pts + '" fill="none" stroke="#b3541e" stroke-width="2.5"/>';
+        z.f.forEach(function (v, i) {
+          var c = category(v);
+          s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="6" fill="' + c.color + '" stroke="#fff" stroke-width="1.5"/>';
+          s += '<text x="' + X(i) + '" y="' + (Y(v) - 12) + '" font-size="14" font-weight="bold" text-anchor="middle" fill="currentColor">' + v + "</text>";
+          s += '<text x="' + X(i) + '" y="' + (H - 8) + '" font-size="12" text-anchor="middle" fill="currentColor">' + ["24h", "48h", "72h"][i] + "</text>";
+        });
+        s += "</svg>";
+        document.getElementById("chartBox").innerHTML = s;
+      }
+
+      // legend + category table + health table (static, built once)
+      var legend = document.getElementById("catLegend");
+      CATS.forEach(function (c) {
+        var sp = document.createElement("span");
+        sp.style.background = c.color; if (c.dark) sp.classList.add("dark-text");
+        sp.textContent = c.name;
+        legend.appendChild(sp);
+      });
+      var ct = document.getElementById("catTable");
+      var ranges = ["0 – 50", "51 – 100", "101 – 200", "201 – 300", "301 – 400", "401 – 500"];
+      var meanings = ["Minimal impact", "Minor breathing discomfort to sensitive people", "Discomfort to people with lung/heart disease, children & older adults", "Breathing discomfort to most people on prolonged exposure", "Respiratory illness on prolonged exposure", "Affects healthy people; serious impact on those with disease"];
+      CATS.forEach(function (c, i) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + ranges[i] + "</td><td><b style='color:" + c.color + "'>" + c.name + "</b> (" + c.hi + ")</td><td>" + meanings[i] + "</td>";
+        ct.appendChild(tr);
+      });
+      var ht = document.getElementById("healthTable");
+      CATS.forEach(function (c, i) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td><b style='color:" + c.color + "'>" + c.name + "</b><br/><span class='small'>" + ranges[i] + "</span></td><td>" + c.health + "</td>";
+        ht.appendChild(tr);
+      });
+
+      // ---------- action plan ----------
+      function sopItems(zoneName, level) {
+        var items = [];
+        if (level === 0) {
+          items.push({ task: "Routine monitoring only — GRAP not invoked", units: "—", time: "All day", dept: "MCG Environment Cell", ward: zoneName });
+          items.push({ task: "Weekly road-dust check on main roads", units: "1 team", time: "10:00 AM", dept: "MCG Sanitation", ward: zoneName });
+          return items;
+        }
+        items.push({ task: "Water sprinkling on major roads & construction corridors", units: "2 tanker rounds", time: "6:00–9:00 AM, 3:00–5:00 PM", dept: "MCG Sanitation", ward: zoneName });
+        items.push({ task: "Mechanised sweeping of arterial roads", units: "2 sweepers", time: "5:00–7:00 AM", dept: "MCG Sanitation", ward: zoneName });
+        items.push({ task: "Anti-smog guns ON at identified hotspots", units: "3 guns", time: "7:00 AM – 7:00 PM", dept: "MCG Engineering", ward: zoneName + " hotspots" });
+        items.push({ task: "Inspection teams check construction sites for dust norms (covering, green net, wheel washing)", units: "2 teams", time: "10:00 AM – 1:00 PM", dept: "HSPCB + MCG Enforcement", ward: zoneName });
+        if (level >= 2) {
+          items.push({ task: "Sprinkler rounds increased to 3× a day", units: "3 tanker rounds", time: "6 AM, 12 PM, 4 PM", dept: "MCG Sanitation", ward: zoneName });
+          items.push({ task: "Check DG-set use in offices/malls — only permitted sets during power cuts", units: "1 team", time: "11:00 AM – 2:00 PM", dept: "HSPCB", ward: zoneName });
+          items.push({ task: "Traffic police at top congestion points to keep traffic moving", units: "4 points", time: "8–11 AM, 5–8 PM", dept: "Gurugram Traffic Police", ward: zoneName });
+          items.push({ task: "Patrol against open waste / leaf burning", units: "1 team", time: "6:00–9:00 PM", dept: "MCG Enforcement", ward: zoneName });
+        }
+        if (level >= 3) {
+          items.push({ task: "Stop non-essential construction & demolition work", units: "All sites", time: "Immediate, all day", dept: "MCG Enforcement + HSPCB", ward: zoneName });
+          items.push({ task: "Anti-smog guns continuous at ALL hotspots", units: "5 guns", time: "6:00 AM – 10:00 PM", dept: "MCG Engineering", ward: zoneName + " hotspots" });
+          items.push({ task: "Intensify PUC / polluting-vehicle checks at entry points", units: "2 checkpoints", time: "9:00 AM – 6:00 PM", dept: "Traffic Police + RTA", ward: zoneName + " borders" });
+        }
+        if (level >= 4) {
+          items.push({ task: "Restrict entry of non-essential trucks (except essential goods)", units: "All entry points", time: "24 × 7", dept: "Traffic Police", ward: "City entry points" });
+          items.push({ task: "Issue work-from-home / school advisory through District Administration", units: "Advisory", time: "By 8:00 AM", dept: "DC Office, Gurugram", ward: "Whole city" });
+          items.push({ task: "Hospitals alerted for respiratory OPD load", units: "Advisory", time: "By 9:00 AM", dept: "CMO Office", ward: "Whole city" });
+        }
+        return items;
+      }
+
+      var closedSet = {}; // key: zoneIndex + itemIndex — in-session only
+      function renderActionPlan() {
+        var z = ZONES[selected];
+        var aqi = z.f[0];
+        var c = category(aqi);
+        var g = grapStage(aqi);
+        var level = grapLevel(aqi);
+        document.getElementById("apZoneName").textContent = z.name;
+        document.getElementById("grapBanner").innerHTML =
+          "Kal ka forecast AQI (demo): <b>" + aqi + "</b> · Category: <b style='color:" + c.color + "'>" + c.name + "</b> → GRAP <span class='stage'>" + g.n + "</span>" +
+          (level === 0 ? " — no GRAP actions needed, routine monitoring only." : " — neeche ki SOP isi stage ke hisaab se bani hai.");
+        var items = sopItems(z.name, level);
+        var list = document.getElementById("sopList");
+        list.innerHTML = "";
+        items.forEach(function (it, idx) {
+          var key = selected + "-" + idx;
+          var div = document.createElement("div");
+          div.className = "sop-item" + (closedSet[key] ? " done" : "");
+          var lab = document.createElement("label");
+          var cb = document.createElement("input");
+          cb.type = "checkbox"; cb.checked = !!closedSet[key];
+          cb.setAttribute("aria-label", "Mark closed: " + it.task);
+          cb.addEventListener("change", function () {
+            closedSet[key] = cb.checked;
+            renderActionPlan();
+          });
+          var body = document.createElement("span");
+          body.innerHTML = '<span class="task">' + it.task + "</span><br/>" +
+            '<span class="meta">📍 Ward: ' + it.ward + " · 🕐 " + it.time + " · 🏢 " + it.dept + " · 🚛 " + it.units + "</span>";
+          lab.appendChild(cb); lab.appendChild(body);
+          div.appendChild(lab);
+          list.appendChild(div);
+        });
+        var total = items.length;
+        var done = items.filter(function (_, idx) { return closedSet[selected + "-" + idx]; }).length;
+        document.getElementById("progText").textContent = done + " of " + total + " closed";
+        document.getElementById("progBar").style.width = (total ? (done / total) * 100 : 0) + "%";
+        var log = document.getElementById("closedLog");
+        log.innerHTML = "";
+        var any = false;
+        items.forEach(function (it, idx) {
+          if (closedSet[selected + "-" + idx]) {
+            any = true;
+            var li = document.createElement("li");
+            li.textContent = "✔ " + it.task + " — closed (logged in this demo session)";
+            log.appendChild(li);
+          }
+        });
+        if (!any) log.innerHTML = '<li class="small">Nothing closed yet. Tick a task above.</li>';
+      }
+      document.getElementById("resetPlan").addEventListener("click", function () {
+        closedSet = {};
+        renderActionPlan();
+      });
+
+      // ---------- citizen view ----------
+      function renderCitizen() {
+        var grid = document.getElementById("alertGrid");
+        grid.innerHTML = "";
+        ZONES.forEach(function (z, i) {
+          var v = z.f[0], c = category(v);
+          var card = document.createElement("div");
+          card.className = "alert-card";
+          card.style.borderTopColor = c.color;
+          card.innerHTML = '<div class="zname">' + z.name + "</div>" +
+            '<div class="zaqi" style="color:' + c.color + '">' + v + ' <span style="font-size:13px;color:var(--muted)">AQI kal (demo)</span></div>' +
+            '<div><b>' + c.name + " · " + c.hi + "</b></div>" +
+            '<div class="small" style="color:var(--ink)">' + c.health + "</div>" +
+            '<div class="small">Main source: ' + z.source + "</div>";
+          card.style.cursor = "pointer";
+          card.title = "Tap to preview this zone's SMS alert below";
+          card.addEventListener("click", function () {
+            selected = i;
+            zoneBtns.querySelectorAll("button").forEach(function (x, xi) { x.classList.toggle("active", xi === i); });
+            renderAll();
+            document.getElementById("smsZoneName").scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+          grid.appendChild(card);
+        });
+        // SMS + IVR preview for selected zone
+        var z = ZONES[selected], v = z.f[0], c = category(v), g = grapStage(v);
+        document.getElementById("smsZoneName").textContent = z.name;
+        var now = new Date();
+        document.getElementById("smsTime").textContent = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        document.getElementById("smsText").textContent =
+          "VayuSaathi चेतावनी (डेमो): कल " + z.name + ", गुरुग्राम में AQI " + v + " (" + c.hi + ") रहने का अनुमान है। " +
+          c.health + " GRAP " + g.n + " लागू रहेगा। — नगर निगम गुरुग्राम";
+        document.getElementById("ivrText").textContent =
+          "🎙️ \"नमस्ते, यह वायु साथी की ओर से एक सूचना है। कल आपके क्षेत्र " + z.name + " में हवा की गुणवत्ता " + c.hi +
+          " रहने का अनुमान है, AQI लगभग " + v + "। कृपया " + (grapLevel(v) >= 2 ? "बिना ज़रूरत बाहर न निकलें, मास्क पहनें और खिड़कियाँ बंद रखें।" : "सावधानी बरतें और बुज़ुर्गों व बच्चों का ध्यान रखें।") +
+          " धन्यवाद।\" (लगभग 30 सेकंड की कॉल)";
+      }
+
+      // ---------- data inputs ----------
+      var INPUTS = [
+        { n: "Official monitoring stations (CAAQMS)", d: "CPCB / HSPCB continuous stations in Gurugram — the reference AQI the forecast is checked against." },
+        { n: "Low-cost sensors", d: "Cheap PM2.5/PM10 sensors at ward level to fill gaps between official stations (school rooftops, RWAs)." },
+        { n: "IITM air quality forecasts", d: "IITM Pune / SAFAR-style regional forecast for Delhi NCR — gives the 24–72h city-level trend." },
+        { n: "Weather data (IMD)", d: "Wind speed & direction, temperature, mixing height — calm wind + low mixing height = smog builds up." },
+        { n: "Satellite aerosol & fire data", d: "NASA FIRMS fire counts (stubble burning) + aerosol optical depth to see smoke coming into NCR." },
+        { n: "Traffic speeds", d: "Average speeds on main corridors — slow traffic means more idling emissions in that zone." },
+        { n: "Construction permits", d: "List of active construction sites per ward from MCG — dust source + where to send inspection teams." },
+        { n: "Citizen complaints", d: "Complaints from the MCG app / helpline about burning, dust, DG sets — ground signal for likely local source." }
+      ];
+      var il = document.getElementById("inputsList");
+      INPUTS.forEach(function (inp) {
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="iname">' + inp.n + '</span><span class="status-chip">not connected in demo</span><br/><span class="small" style="color:var(--ink)">' + inp.d + "</span>";
+        il.appendChild(li);
+      });
+
+      function renderAll() { renderForecast(); renderActionPlan(); renderCitizen(); }
+      renderAll();
+    </script>
+  </body>
+</html>
