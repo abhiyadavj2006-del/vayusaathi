@@ -393,7 +393,11 @@
         z.f.forEach(function (v, i) {
           var c = category(v);
           s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="6" fill="' + c.color + '" stroke="#fff" stroke-width="1.5"/>';
-          s += '<text x="' + X(i) + '" y="' + (Y(v) - 12) + '" font-size="14" font-weight="bold" text-anchor="middle" fill="currentColor">' + v + "</text>";
+          // first point: label to the right of the dot (centred label overlaps the y-axis ticks);
+          // last point: label to the left; middle point stays centred.
+          var anchor = i === 0 ? 'start' : (i === z.f.length - 1 ? 'end' : 'middle');
+          var lx = i === 0 ? X(i) + 10 : (i === z.f.length - 1 ? X(i) - 10 : X(i));
+          s += '<text x="' + lx + '" y="' + (Y(v) - 12) + '" font-size="14" font-weight="bold" text-anchor="' + anchor + '" fill="currentColor">' + v + "</text>";
           s += '<text x="' + X(i) + '" y="' + (H - 8) + '" font-size="12" text-anchor="middle" fill="currentColor">' + ["24h", "48h", "72h"][i] + "</text>";
         });
         s += "</svg>";
